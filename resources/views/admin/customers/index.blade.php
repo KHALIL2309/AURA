@@ -2,14 +2,44 @@
 
 @section('content')
 <div class="container mx-auto">
-    <div class="flex justify-between items-center mb-6">
-        <h2 class="text-2xl font-bold text-gray-800">إدارة الزبائن</h2>
-        <span class="bg-indigo-100 text-indigo-800 text-sm font-medium px-3 py-1 rounded-full">
+    
+    <div class="flex flex-col md:flex-row items-center justify-between mb-8 gap-4">
+    
+    <div class="flex items-center gap-4 w-full md:w-1/4">
+        <h2 class="text-2xl font-bold text-gray-800 whitespace-nowrap">إدارة الزبائن</h2>
+        <span class="bg-indigo-100 text-indigo-800 text-sm font-medium px-3 py-1 rounded-full whitespace-nowrap">
             إجمالي الزبائن: {{ $customers->total() }}
         </span>
     </div>
 
-    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+    <form action="{{ route('admin.customers.index') }}" method="GET" class="w-full md:w-1/2 relative group">
+        <input type="text" 
+               id="search-input"
+               name="search" 
+               value="{{ request('search') }}" 
+               placeholder="ابحث بالاسم، البريد، أو الهاتف..." 
+               class="w-full pr-12 pl-4 py-3 bg-white border-2 border-gray-200 shadow-sm rounded-xl focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/20 text-gray-700 text-sm transition-all hover:border-gray-300 placeholder-gray-400"
+               autocomplete="off">
+        
+        <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-indigo-500 group-hover:text-indigo-600 transition-colors">
+            <i class="fa-solid fa-magnifying-glass text-lg"></i>
+        </div>
+
+        @if(request('search'))
+            <a href="{{ route('admin.customers.index') }}" class="absolute inset-y-0 left-0 pl-4 flex items-center text-red-400 hover:text-red-600 transition-colors" title="إلغاء البحث">
+                <i class="fa-solid fa-circle-xmark text-lg"></i>
+            </a>
+        @endif
+    </form>
+
+    <div class="hidden md:block md:w-1/4"></div>
+
+</div>
+
+
+
+
+    <div id="table-container" class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-sm text-right text-gray-500">
                 <thead class="text-xs text-gray-700 uppercase bg-gray-50 border-b border-gray-100">
@@ -73,4 +103,47 @@
         </div>
     </div>
 </div>
+
+
+
+
+<script>
+    let searchTimeout = null;
+    const searchInput = document.getElementById('search-input');
+    const tableContainer = document.getElementById('table-container');
+
+    searchInput.addEventListener('input', function(e) {
+        // 1. إلغاء الطلب القديم إذا استمر المستخدم في الكتابة
+        clearTimeout(searchTimeout); 
+        
+        // 2. تفعيل مؤقت جديد (Debouncing) لمدة نصف ثانية
+        searchTimeout = setTimeout(() => {
+            const query = e.target.value;
+            // بناء الرابط مع تشفير الكلمة (لحماية الرابط)
+            const url = `{{ route('admin.customers.index') }}?search=${encodeURIComponent(query)}`;
+
+            // 3. إرسال الطلب في الخلفية بدون تحديث الصفحة
+            fetch(url)
+                .then(response => response.text())
+                .then(html => {
+                    // تحويل النص القادم من السيرفر إلى صفحة ويب وهمية (DOM)
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(html, 'text/html');
+                    
+                    // استخراج الجدول الجديد فقط من الصفحة الوهمية
+                    const newTableHTML = doc.getElementById('table-container').innerHTML;
+                    
+                    // تعويض محتوى الجدول الحالي بالجدول الجديد المفلتر
+                    tableContainer.innerHTML = newTableHTML;
+                })
+                .catch(error => console.error('Error fetching search results:', error));
+        }, 500); // 500 ملي ثانية
+    });
+</script>
+
+
+
+
+
+
 @endsection

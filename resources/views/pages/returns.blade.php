@@ -18,7 +18,7 @@
                 </ul>
             </section>
             <section>
-                <p class="font-medium mt-4">لتقديم طلب استرجاع، يرجى التواصل معنا عبر البريد الإلكتروني: <span class="text-indigo-600">support@aura.ma</span></p>
+                <p class="font-medium mt-4">لتقديم طلب استرجاع، يرجى التواصل معنا عبر البريد الإلكتروني: <a class="text-indigo-600" href="mailto:supportaura01@gmail.com?subject= AURA استفسار على متجر">supportaura01</a></p>
             </section>
         </div>
     </div>

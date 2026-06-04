@@ -11,11 +11,31 @@ use Illuminate\Support\Facades\Storage; // للتعامل مع حذف ورفع �
 
 class ProductController extends Controller
 {
-    // 1. عرض قائمة المنتجات
-    public function index()
+    // 1. عرض قائمة المنتجات مع خاصية البحث اللحظي
+    public function index(Request $request)
     {
-        // جلب المنتجات مع اسم التصنيف الخاص بها (Eager Loading) لتسريع الاستعلام
-        $products = Product::with('category')->latest()->get();
+        // نبدأ الاستعلام مع جلب اسم التصنيف المرتبط
+        $query = Product::with('category');
+
+        // التحقق من وجود كلمة بحث وتطبيق الفلترة
+        if ($request->has('search') && $request->search != '') {
+            $search = $request->search;
+            
+            $query->where(function($q) use ($search) {
+                // البحث في اسم المنتج
+                $q->where('name', 'LIKE', "%{$search}%")
+                  // البحث في وصف المنتج
+                  ->orWhere('description', 'LIKE', "%{$search}%")
+                  // البحث داخل اسم التصنيف المرتبط
+                  ->orWhereHas('category', function($categoryQuery) use ($search) {
+                      $categoryQuery->where('name', 'LIKE', "%{$search}%");
+                  });
+            });
+        }
+
+        // جلب النتائج مرتبة من الأحدث
+        $products = $query->latest()->get();
+        
         return view('admin.products.index', compact('products'));
     }
 

@@ -3,11 +3,40 @@
 @section('content')
 <div class="space-y-6">
 
-    <h2 class="text-2xl font-bold text-gray-800">إدارة الطلبات</h2>
+    <div class="flex flex-col md:flex-row items-center justify-between mb-8 gap-4">
+    
+        <div class="flex items-center gap-4 w-full md:w-1/4">
+            <h2 class="text-2xl font-bold text-gray-800 whitespace-nowrap">إدارة الطلبات</h2>
+        </div>
 
+        <form action="{{ route('admin.orders.index') }}" method="GET" class="w-full md:w-1/2 relative group"> 
+            <input type="text" 
+                id="search-input"
+                name="search" 
+                value="{{ request('search') }}" 
+                placeholder= "ابحث برقم الطلب ، حالة الطلب ، اسم الزبون أو الهاتف..."
+                class="w-full pr-12 pl-4 py-3 bg-white border-2 border-gray-200 shadow-sm rounded-xl focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/20 text-gray-700 text-sm transition-all hover:border-gray-300 placeholder-gray-400"
+                autocomplete="off">
+            
+            <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-indigo-500 group-hover:text-indigo-600 transition-colors">
+                <i class="fa-solid fa-magnifying-glass text-lg"></i>
+            </div>
+
+            @if(request('search'))
+                <a href="{{ route('admin.orders.index') }}" class="absolute inset-y-0 left-0 pl-4 flex items-center text-red-400 hover:text-red-600 transition-colors" title="إلغاء البحث">
+                    <i class="fa-solid fa-circle-xmark text-lg"></i>
+                </a>
+            @endif
+        </form>
+
+        <div class="hidden md:block md:w-1/4"></div>
+
+    </div>
+
+    
  
 
-    <div class="bg-white rounded-xl shadow-xs border border-gray-150 overflow-hidden">
+    <div id="table-container" class="bg-white rounded-xl shadow-xs border border-gray-150 overflow-hidden">
         @if($orders->isEmpty())
             <p class="text-gray-500 text-sm text-center py-12">لا توجد طلبات حتى الآن.</p>
         @else
@@ -53,4 +82,40 @@
     </div>
 
 </div>
+
+
+
+
+    <script>
+        let searchTimeout = null;
+        const searchInput = document.getElementById('search-input');
+        const tableContainer = document.getElementById('table-container');
+
+        if (searchInput) {
+            searchInput.addEventListener('input', function(e) {
+                clearTimeout(searchTimeout); 
+                
+                searchTimeout = setTimeout(() => {
+                    const query = e.target.value;
+                    const url = `{{ route('admin.orders.index') }}?search=${encodeURIComponent(query)}`;
+
+                    fetch(url)
+                        .then(response => response.text())
+                        .then(html => {
+                            const parser = new DOMParser();
+                            const doc = parser.parseFromString(html, 'text/html');
+                            
+                            const newTableHTML = doc.getElementById('table-container').innerHTML;
+                            tableContainer.innerHTML = newTableHTML;
+                        })
+                        .catch(error => console.error('حدث خطأ أثناء البحث:', error));
+                }, 500); 
+            });
+        }
+    </script>
+
+
+
+
+
 @endsection

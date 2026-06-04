@@ -10,13 +10,48 @@ use Barryvdh\DomPDF\Facade\Pdf;
 
 class OrderController extends Controller
 {
-    // 1. عرض جدول جميع الطلبات
-    public function index()
+
+    // 1. عرض جدول جميع الطلبات مع البحث اللحظي (يشمل الحالة)
+    public function index(Request $request)
     {
-        // جلب الطلبات مع بيانات الزبون (user) وترتيبها من الأحدث للأقدم
-        $orders = Order::with('user')->latest()->get();
+        $query = Order::with('user');
+
+        if ($request->has('search') && $request->search != '') {
+            $search = $request->search;
+            
+            // 1. تنظيف رقم الطلب
+            $searchId = str_ireplace(['#ORD-', 'ORD-'], '', $search);
+
+            // 2. الذكاء الاصطناعي البسيط: تحويل الكلمة العربية للحالة الإنجليزية المطابقة
+            $statusMapping = null;
+            if (str_contains($search, 'انتظار') || stripos($search, 'pending') !== false) {
+                $statusMapping = 'pending';
+            } elseif (str_contains($search, 'توصيل') || stripos($search, 'delivered') !== false) {
+                $statusMapping = 'delivered';
+            } elseif (str_contains($search, 'لغى') || str_contains($search, 'ملغي') || stripos($search, 'cancelled') !== false) {
+                $statusMapping = 'cancelled';
+            }
+
+            // 3. بناء الاستعلام
+            $query->where(function($q) use ($search, $searchId, $statusMapping) {
+                $q->where('id', 'LIKE', "%{$searchId}%")
+                  ->orWhere('phone', 'LIKE', "%{$search}%")
+                  ->orWhereHas('user', function($userQuery) use ($search) {
+                      $userQuery->where('name', 'LIKE', "%{$search}%");
+                  });
+
+                // إذا تعرف النظام على حالة معينة من الكلمة، يضيفها للبحث
+                if ($statusMapping) {
+                    $q->orWhere('status', $statusMapping);
+                }
+            });
+        }
+
+        $orders = $query->latest()->get();
+        
         return view('admin.orders.index', compact('orders'));
     }
+    
 
     // 2. عرض تفاصيل الفاتورة لطلب محدد
     public function show(Order $order)

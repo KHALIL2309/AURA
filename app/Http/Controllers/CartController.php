@@ -26,8 +26,6 @@ class CartController extends Controller
     // إضافة منتج إلى السلة
     public function add(Request $request, $id)
     {
-        
-    
     // ___________________________________________________________________________
     
         // 1. جلب المنتج من قاعدة البيانات للتأكد من وجوده وجلب سعره واسمه وصورته
@@ -74,7 +72,67 @@ class CartController extends Controller
         return redirect()->back()->with('success', 'تم إضافة المنتج إلى السلة بنجاح.');
     
     
+    }
+
+
+
+
+
+
+        // تحديث كمية المنتج في السلة (باستخدام AJAX)
+    public function update(Request $request, $id)
+    {
+        $cart = session()->get('cart', []);
+
+        if (isset($cart[$id])) {
+            $product = Product::findOrFail($id);
+            $action = $request->input('action');
+
+            if ($action === 'increase') {
+                if ($cart[$id]['quantity'] < $product->stock) {
+                    $cart[$id]['quantity']++;
+                } else {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'عذراً، وصلنا للحد الأقصى من المخزون المتوفر.'
+                    ]);
+                }
+            } elseif ($action === 'decrease') {
+                if ($cart[$id]['quantity'] > 1) {
+                    $cart[$id]['quantity']--;
+                } else {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'لا يمكن تقليل الكمية عن 1.'
+                    ]);
+                }
+            }
+
+            // حفظ السلة بعد التحديث
+            session()->put('cart', $cart);
+
+            // حساب السعر الإجمالي لهذا المنتج
+            $itemTotal = $cart[$id]['price'] * $cart[$id]['quantity'];
+            
+            // حساب السعر الإجمالي للسلة ككل
+            $cartTotal = 0;
+            foreach ($cart as $details) {
+                $cartTotal += $details['price'] * $details['quantity'];
+            }
+
+            // إرسال البيانات الجديدة للواجهة لتحديثها بدون ريفريش
+            return response()->json([
+                'success' => true,
+                'newQuantity' => $cart[$id]['quantity'],
+                'itemTotal' => number_format($itemTotal, 2) . ' د.م.',
+                'cartTotal' => number_format($cartTotal, 2) . ' د.م.'
+            ]);
         }
+
+        return response()->json(['success' => false]);
+    }
+
+
 
 
         

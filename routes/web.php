@@ -23,9 +23,10 @@ Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
 Route::post('/cart/add/{id}', [CartController::class, 'add'])->name('cart.add');
 Route::post('/cart/remove/{id}', [CartController::class, 'remove'])->name('cart.remove');
 
-// 3. مسارات الدفع (Checkout)
-Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
-Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+Route::post('/cart/update/{id}', [CartController::class, 'update'])->name('cart.update');
+
+
+
 
 
 // مسارات الصفحات الثابتة (Footer Pages)
@@ -47,6 +48,12 @@ Route::middleware('auth')->group(function () {
     // مسارات طلباتي (نقلناها هنا لكي لا يراها الزوار)
     Route::get('/my-orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/my-orders/{id}', [OrderController::class, 'show'])->name('orders.show');
+
+
+
+    // 3. مسارات الدفع (Checkout)
+    Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
+    Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
 
     // مسارات الملف الشخصي التي أضافها Breeze
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

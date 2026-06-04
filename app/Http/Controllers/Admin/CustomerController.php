@@ -8,17 +8,31 @@ use Illuminate\Http\Request;
 
 class CustomerController extends Controller
 {
-    // عرض قائمة الزبائن
-    public function index()
+    // عرض قائمة الزبائن مع خاصية البحث
+    public function index(Request $request)
     {
-        // جلب جميع المستخدمين باستثناء المدراء، مع عدد طلباتهم، وترتيبهم من الأحدث
-        $customers = User::where('role', '!=', 'admin')
-                         ->withCount('orders')
-                         ->latest()
-                         ->paginate(10);
+        // 1. بدء الاستعلام الأساسي (الزبائن فقط + جلب عدد الطلبات)
+        $query = User::where('role', '!=', 'admin')->withCount('orders');
+
+        // 2. التحقق من وجود كلمة بحث
+        if ($request->has('search') && $request->search != '') {
+            $search = $request->search;
+            
+            // نستخدم دالة مجمعة (Closure) لكي لا يتداخل البحث مع شرط (role != admin)
+            $query->where(function($q) use ($search) {
+                $q->where('name', 'LIKE', "%{$search}%")
+                  ->orWhere('email', 'LIKE', "%{$search}%")
+                  ->orWhere('phone', 'LIKE', "%{$search}%");
+            });
+        }
+
+        // 3. تنفيذ الاستعلام مع الترتيب والترقيم والحفاظ على كلمة البحث في الرابط
+        $customers = $query->latest()->paginate(10)->withQueryString();
 
         return view('admin.customers.index', compact('customers'));
     }
+
+    
 
 
     public function show(User $customer)

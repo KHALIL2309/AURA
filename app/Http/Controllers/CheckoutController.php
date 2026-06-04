@@ -43,7 +43,7 @@ class CheckoutController extends Controller
         try {
             // أ- حفظ الطلب الأساسي
             $order = Order::create([
-                'user_id' => auth()->id() ?? 1, // استخدام المستخدم التجريبي أو المسجل
+                'user_id' => auth()->id(), //  الاعتماد كلياً على المستخدم الفعلي المسجل
                 'total_amount' => $total,
                 'payment_method' => 'cod', 
                 'city' => $request->city,
